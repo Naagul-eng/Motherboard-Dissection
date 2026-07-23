@@ -1,0 +1,322 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Packages ----------
+\usepackage[margin=1.9cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{multicol}
+\usepackage[hidelinks]{hyperref}
+
+\setstretch{1.0}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{0pt}
+
+\titlespacing*{\section}{0pt}{7pt}{3pt}
+\titlespacing*{\subsection}{0pt}{5pt}{2pt}
+\titlespacing*{\subsubsection}{0pt}{4pt}{2pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\small\bfseries}{\thesubsubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\lhead{\small EN2031 -- Individual Project 1-A}
+\rhead{\small 240445H}
+\cfoot{\thepage}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% ================= COVER PAGE =================
+\begin{titlepage}
+\centering
+\vspace*{0.6cm}
+{\bfseries University of Moratuwa\\ Faculty of Engineering\\ Department of Electronic \& Telecommunication Engineering\par}
+
+\vspace{2.2cm}
+{\large\bfseries EN2031 -- Fundamentals of Computer Organization and Design\par}
+\vspace{0.5cm}
+{\Large\bfseries Individual Project 1-A\\ Motherboard Dissection Report\par}
+
+\vspace{1.6cm}
+\begin{tabular}{ll}
+\toprule
+\textbf{Index No} & \textbf{Name} \\
+\midrule
+240445H & N. Naagul \\
+\bottomrule
+\end{tabular}
+
+\vfill
+{\large \today\par}
+\end{titlepage}
+
+% ================= ABSTRACT =================
+\section*{Abstract}
+This report documents the physical dissection of a system board recovered from an HP Compaq dx2300 Microtower business PC. The board's own silkscreen identifies it as an \texttt{MS-7336 VER:1.0}, built by Micro-Star International (MSI) as an OEM part for HP -- the sticker beside the CPU socket even carries HP's internal part numbers (\texttt{SP\# 441388-001}, \texttt{AS\# 440567-002}). The report covers the main components and their specifications, how those components interconnect, the access speed of each I/O peripheral, the connectivity options available, and the cooling arrangement fitted to the board.
+
+Main components identified on this board:
+\begin{enumerate}[nosep,leftmargin=1.4em]
+\item Socket T (LGA775) -- supports Intel Core 2 Duo, Pentium Dual-Core, Pentium D and Celeron D processors
+\item Intel 946GZ Express Northbridge + Intel ICH7 Southbridge chipset
+\item 2 $\times$ 240-pin DDR2 DIMM sockets (dual channel, max 4\,GB)
+\item Intel GMA 3000 integrated graphics
+\item 1 $\times$ PCI Express x16, 2 $\times$ PCI Express x1, 1 $\times$ PCI 2.3 expansion slots
+\item 4 $\times$ SATA II (3\,Gb/s) ports
+\item Realtek ALC888 HD Audio codec (6-channel)
+\item Intel PRO/100 VE Fast Ethernet, implemented as an ICH7-integrated MAC paired with an Intel 82562V PHY
+\end{enumerate}
+The board also exposes 4 rear USB 2.0 ports plus two internal headers for two more, runs an Award BIOS held on a Winbond flash device, and uses a Winbond W83627DHG Super I/O chip for legacy ports and hardware monitoring.
+
+\section*{Introduction}
+A motherboard is the main printed circuit board of a computer: every other component -- CPU, memory, storage, expansion cards -- plugs into it either directly or through a header, and it is the copper traces on this board, not a cable, that carry data between them. Two things make the CPU's relationship with the board special. First, it is the only component that sits in a dedicated socket built for one specific pin layout, because its connection to memory has to be as fast and as short as possible. Second, everything else on the board reaches the CPU only indirectly, through the chipset -- the controller chip (or pair of chips, traditionally called the Northbridge and Southbridge) that arbitrates between the processor and every peripheral bus. Expansion slots are what let a fixed design outlive its original components: a PCIe or PCI slot lets a user add a graphics card, a network card, or a storage controller years after the board itself was manufactured, without redesigning anything.
+
+This report dissects a board recovered from an HP Compaq dx2300 Microtower, working outward from the processor: main components, memory, expansion I/O, the network path, and cooling, tying each block back to the functional diagram in Section~7.
+
+\clearpage
+\tableofcontents
+\clearpage
+
+% ================= SECTION 1 =================
+\section{Motherboard Layout}
+Figure~\ref{fig:layout} shows the board as physically inspected, with CPU, memory and expansion cards removed to expose the sockets and heatsinks for photography.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\textwidth]{Pictures/20260720_100101.jpg.jpeg}
+\caption{Physically inspected board with numbered functional blocks (legend in Table~\ref{tab:legend}).}
+\label{fig:layout}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{cL{5.6cm}|cL{5.6cm}}
+\toprule
+\# & Block & \# & Block \\
+\midrule
+1 & Rear USB 2.0 / RJ-45 LAN / PS-2 cluster & 9 & PCI Express x1 slots (x2) \\
+2 & Parallel port (LPT, on riser bracket) & 10 & PCI 2.3 slot \\
+3 & VRM -- Intersil ISL6312 (3-phase) & 11 & Southbridge heatsink (Intel ICH7) \\
+4 & CPU socket -- Socket T (LGA775) & 12 & SATA II data connectors (x4) \\
+5 & DDR2 DIMM slots (Ch.\,A / Ch.\,B) & 13 & CMOS coin-cell battery \\
+6 & 24-pin ATX main power connector & 14 & BIOS flash / Super I/O area \\
+7 & Northbridge heatsink (Intel 946GZ) & 15 & Front-panel \& USB header pins \\
+8 & PCI Express x16 slot (graphics) & & (JFP1, JUSB1, JUSB2) \\
+\bottomrule
+\end{tabular}
+\caption{Legend for Figure~\ref{fig:layout}.}
+\label{tab:legend}
+\end{table}
+
+% ================= SECTION 2 =================
+\section{Main Components}
+
+
+\subsection{Memory Components}
+\subsubsection{RAM}
+RAM (Random Access Memory) gives the CPU short-term, high-speed storage for the data and instructions it is actively using. It is volatile -- its contents disappear once power is removed -- which is why the operating system reloads it from disk every time the machine boots. This board carries two 240-pin DDR2 sockets wired for \emph{dual-channel} operation, meaning the Northbridge can address both modules together as one 128-bit-wide path instead of treating them as two independent 64-bit paths. It accepts DDR2-533 or DDR2-667 unbuffered, non-ECC modules, up to 2\,GB per slot for a 4\,GB system maximum.
+
+\includegraphics[width=\linewidth]{figs/comp_ram.jpg}
+\captionof{figure}{DIMM slot area as photographed.}
+
+\subsubsection{ROM / BIOS}
+ROM holds the firmware the board needs before an operating system exists: it initialises the chipset, tests the installed hardware (POST), and hands control to the boot device. Unlike RAM it keeps its contents without power. This board stores an Award BIOS image on a Winbond serial flash chip. Because the flash is electrically reprogrammable, the BIOS can be field-updated with a DOS or Windows flashing utility rather than requiring the chip to be replaced.
+
+\subsection{Processing Components}
+\subsubsection{Processor}
+The processor, or CPU, is the component that fetches, decodes and executes instructions -- commonly described as the "brain" of the computer. Internally it is built from an arithmetic-logic unit (ALU) for calculations, a control unit that sequences instruction execution, and a small set of registers for immediate storage. A CPU's real-world performance depends on more than clock speed alone: cache size, the number of cores, and how efficiently its pipeline is fed by memory all matter as much as raw frequency.
+
+\subsubsection{CPU Support on this Board}
+Rather than a processor soldered permanently to the board, this design uses a Socket~T (LGA775) socket: a 775-pin land-grid array that lets the owner fit, and later replace, any compatible chip. The socket accepts Intel Core~2~Duo, Pentium~Dual-Core, Pentium~D, Pentium~4 (with Hyper-Threading) and Celeron~D processors, at a front-side bus of 533 or 800\,MT/s -- a range wide enough to cover several processor generations on one board design, which is precisely why HP could reuse this board across multiple dx2300 configurations.
+
+\includegraphics[width=\linewidth]{figs/comp_cpu.jpg}
+\captionof{figure}{Empty LGA775 socket as photographed.}
+
+\subsubsection{Chipset}
+The chipset is the pair of controller chips that connects the CPU to everything else. On this board it is the Intel 946GZ Express (Northbridge), which houses the memory controller and integrated graphics core and sits next to the CPU socket to keep those latency-sensitive traces short, and the Intel ICH7 (Southbridge), which handles SATA, USB, LAN, audio and legacy I/O from a position nearer the ports themselves. The two communicate over Direct Media Interface (DMI), a dedicated 2\,GB/s link.
+
+\includegraphics[width=\linewidth]{figs/comp_chipset.jpg}
+\captionof{figure}{Northbridge heatsink as photographed.}
+
+\subsection{GPU}
+This board has no separate graphics chip; the Intel GMA~3000 core is built into the 946GZ Northbridge itself and drives the rear VGA port directly. This is typical of a business desktop, where the workload is office software rather than 3D rendering, and it also means the PCIe~x16 slot is left free for a discrete card if a later user needs one.
+
+\subsection{Network Adapter}
+\subsubsection{Ethernet Controller}
+A network adapter is what lets the computer join a wired or wireless network; on this board the wired path is provided by Intel's \emph{PRO/100~VE} scheme. Rather than a single dedicated NIC chip, the Ethernet MAC (media-access-control) logic is built into the ICH7 itself, while a small companion chip, the Intel 82562V, supplies only the analogue PHY function, the two communicating over Intel's proprietary LAN Connect Interface. This is a Fast-Ethernet design -- 100\,Mb/s wire rate -- which was sufficient for the office workloads this platform targeted; HP's own configurator for this chassis offered an optional PCIe Gigabit card for buyers who needed more.
+
+\subsection{Other Integrated Circuits}
+\subsubsection{Super I/O Chip}
+The Super I/O chip is a low-cost, low-speed controller that takes on every peripheral too slow to justify Southbridge silicon: PS/2 keyboard and mouse, the serial and parallel ports, and the real-time clock. It also doubles as the board's hardware-monitor, reading back fan speed, supply-rail voltages and the CPU's thermal diode. This board uses a Winbond W83627DHG for that role, connected to the ICH7 over the slow LPC bus.
+
+\subsubsection{Audio Controller Chip}
+This board uses a Realtek ALC888 codec for onboard sound -- an HD-Audio-compliant chip supporting 6-channel output and sample rates up to 96\,kHz, connected to the ICH7 over the dedicated HD-Audio link rather than sharing a general-purpose bus.
+
+\subsection{Battery}
+The coin-cell battery on the board keeps the CMOS memory and real-time clock alive whenever mains power is disconnected. Without it, the BIOS would forget the system date, boot order and any custom settings every time the machine was unplugged.
+
+\includegraphics[width=\linewidth]{figs/comp_battery.jpg}
+\captionof{figure}{CMOS battery and SATA ports as photographed.} ================= SECTION 3 =================
+\section{I/O Ports}
+\subsection{Back Panel I/O Ports}
+\begin{itemize}[nosep,leftmargin=1.2em]
+\item \textbf{Parallel port (LPT):} 25-pin connector for legacy printers and older peripherals, mounted on a small riser bracket rather than the main I/O stack.
+\item \textbf{Serial port (COM1):} 9-pin RS-232 connector; a second serial port is available via an internal header for point-of-sale or industrial add-ons.
+\item \textbf{PS/2 ports (x2):} legacy keyboard (purple) and mouse (green) connectors.
+\item \textbf{VGA port:} 15-pin analogue video output driven by the Northbridge's integrated GMA~3000 core.
+\item \textbf{RJ-45 LAN port:} wired network connection via the integrated Fast-Ethernet adapter.
+\item \textbf{USB 2.0 ports (x4):} for external drives, printers and general peripherals.
+\item \textbf{Audio jacks:} mic-in, line-in and line-out, driven by the ALC888 codec.
+\end{itemize}
+
+\subsection{Internal I/O Ports / Headers}
+\begin{itemize}[nosep,leftmargin=1.2em]
+\item \textbf{24-pin ATX + 4-pin ATX12V:} main and CPU power from the PSU.
+\item \textbf{CPU\_FAN1 / SYS\_FAN:} fan headers, both readable by the Super I/O hardware monitor.
+\item \textbf{SATA II (x4):} internal drive data connectors.
+\item \textbf{JUSB1 / JUSB2:} headers for two additional front-panel USB 2.0 ports.
+\item \textbf{JFP1:} front-panel switch/LED header (power, reset, HDD LED).
+\item \textbf{Front-panel audio header (AAFP):} routes the case's headphone/mic jacks to the codec.
+\item \textbf{Clear-CMOS jumper:} resets BIOS settings by shorting out the CMOS supply.
+\end{itemize}
+
+\subsection{Speed Classification of I/O Ports}
+Table~\ref{tab:speed} ranks every interface on the board by access speed, from the memory bus down to the slowest legacy port, giving both the theoretical link rate and a realistic figure once protocol overhead and encoding are accounted for.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{L{2.3cm}L{2.7cm}L{2.5cm}L{6.3cm}}
+\toprule
+\textbf{Interface} & \textbf{Theoretical peak} & \textbf{Practical} & \textbf{Why the gap exists} \\
+\midrule
+DDR2 memory (dual ch.) & 10.7\,GB/s & $\approx$7--8\,GB/s & Row/column access latency, refresh cycles \\
+PCIe x16 (graphics) & 4\,GB/s/dir. & 2.5--3.5\,GB/s & 8b/10b coding overhead + packet framing \\
+DMI (NB--SB link) & 2\,GB/s aggregate & 1.3--1.6\,GB/s & Same coding overhead; shared by all SB devices \\
+SATA II & 300\,MB/s & $\approx$250\,MB/s & 8b/10b coding; capped further by the drive itself \\
+PCIe x1 & 250\,MB/s/dir. & $\approx$180--200\,MB/s & Coding overhead + card controller overhead \\
+USB 2.0 & 480\,Mb/s & 25--35\,MB/s & Host-polled protocol, packet/turnaround overhead \\
+PCI 2.3 (32-bit/33MHz) & 133\,MB/s & $\approx$80--100\,MB/s & Shared parallel bus across all cards on it \\
+Fast Ethernet (LAN) & 100\,Mb/s & 8--10\,MB/s & Ethernet/IP/TCP header overhead \\
+PS/2 / Serial / Parallel & 1--12\,Mb/s class & $<$1.5\,MB/s & Legacy bit-serial/narrow-parallel signalling \\
+\bottomrule
+\end{tabular}
+\caption{Board interfaces ranked by access speed.}
+\label{tab:speed}
+\end{table}
+
+Everything from SATA downward is served by the ICH7 and must therefore cross the 2\,GB/s DMI link to reach memory -- a single drive or NIC never gets close to saturating it, but disk, USB and LAN traffic running together do compete for that same shared pipe. The legacy tier (PS/2, serial, parallel) bypasses the Southbridge's high-speed logic entirely, routed instead through the Super I/O chip over the slow LPC bus, which is appropriate given how little bandwidth a keyboard or printer actually needs.
+
+% ================= SECTION 4 =================
+\section{Interface Standards}
+\textbf{CPU socket.} Socket~T (LGA775) uses 775 spring-loaded contacts on the \emph{socket} side, pressing against flat pads on the underside of the processor -- the reverse of the pin-on-chip arrangement older sockets used. Compatibility is checked by socket type and chipset support list, not just pin count, since two chips can share a socket yet need different chipset support.
+
+\textbf{Memory slots.} The two 240-pin DDR2 DIMM slots take standard unbuffered desktop modules (not the SO-DIMM form factor used in laptops). Running both slots populated with matched modules enables dual-channel mode.
+
+\textbf{Storage interface.} SATA II succeeded parallel ATA's ribbon cable with a thin, point-to-point serial link running at up to 3\,Gb/s (300\,MB/s); each of the four ports is independent, so one busy drive does not slow the others the way a shared PATA cable would.
+
+\textbf{Expansion interface.} PCI Express replaced shared-bus PCI with dedicated serial lanes and a packet-based protocol, giving every slot a private, full-duplex link. This board keeps one legacy PCI~2.3 slot (32-bit, 33\,MHz, 133\,MB/s, shared across every card on it) alongside modern PCIe x16 and x1 slots -- a transitional expansion layout typical of boards from this period.
+
+\textbf{Display interface.} The only video output is a 15-pin, 3-row VGA connector carrying analogue RGB signal from the integrated graphics core -- adequate for office monitors of the period but limited to whatever the connected display's own maximum resolution and refresh rate allow.
+
+\textbf{General I/O interface.} Legacy PS/2 ports remain for keyboard/mouse, while USB 2.0 covers modern peripherals. Audio jacks follow the usual colour code (pink = mic, light-blue = line-in, lime = line-out), and the RJ-45 jack provides the wired network path described in Section~2.4.
+
+% ================= SECTION 5 =================
+\section{Memory Specifications and Connection with the Processor}
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{L{2.1cm}L{6.0cm}L{6.6cm}}
+\toprule
+\textbf{Memory type} & \textbf{Specification} & \textbf{Connection to the processor} \\
+\midrule
+RAM & DDR2-533/667, unbuffered, non-ECC; 2 $\times$ 240-pin DIMM, dual channel, 4\,GB max & Addressed by the memory controller inside the Northbridge, not the CPU itself on this platform; reached over the memory bus, then the CPU accesses it across the front-side bus. \\
+ROM / BIOS & Award BIOS on a Winbond serial flash chip & Read by the Northbridge/Southbridge during POST before any OS or RAM image exists; not mapped through the normal memory controller. \\
+Cache (L1/L2) & Built into whichever supported CPU is installed; varies by model (e.g.\ typical Core~2~Duo parts: 32\,KB L1 per core, up to several MB shared L2) & Sits inside the CPU package itself, directly wired to the execution core -- no external bus involved, which is why cache is far faster than DIMM RAM. \\
+Registers & A handful of small storage cells inside the CPU core & Directly wired to the ALU and control unit; the fastest storage in the system, holding only what the current instruction needs. \\
+External (secondary) storage & Hard disk / SSD via the 4 onboard SATA II ports, AHCI-capable & Never accessed by the CPU directly -- data is first transferred into RAM by the Southbridge's SATA controller (via DMI), and only then read by the CPU. \\
+\bottomrule
+\end{tabular}
+\caption{Memory hierarchy and how each level reaches the processor.}
+\end{table}
+
+% ================= SECTION 6 =================
+\section{Cooling System}
+\subsection{Heat Sink}
+Passive finned heatsinks are fitted to the Northbridge and the Southbridge (Figures for \#7 and \#11 in Table~\ref{tab:legend}); both chips run warm enough to need one, but not hard enough to justify an active fan on either. A larger active heatsink-and-fan assembly is expected on the CPU itself, connected through the \texttt{CPU\_FAN1} header.
+
+\subsection{Fan Cooling}
+Beyond the CPU fan, the case this board shipped in used a single rear exhaust fan (92\,mm) to move warm air out of the chassis as a whole. There is no liquid-cooling loop on this board -- unsurprising for a business microtower, where cost and serviceability matter more than the last few degrees of thermal headroom that liquid cooling buys a gaming or workstation build.
+
+% ================= SECTION 7 =================
+\section{Functional Block Diagram}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  block/.style={draw, rounded corners, minimum width=2.6cm, minimum height=0.9cm, align=center, fill=blue!6},
+  small/.style={draw, rounded corners, minimum width=2.1cm, minimum height=0.75cm, align=center, fill=green!8, font=\scriptsize},
+  arr/.style={-{Latex[length=2mm]}, thick}
+]
+\node[block] (cpu) {CPU\\ (LGA775 socket)};
+\node[block, below=1.1cm of cpu] (nb) {Northbridge\\ Intel 946GZ};
+\node[block, below=1.1cm of nb] (sb) {Southbridge\\ Intel ICH7};
+
+\node[small, left=1.6cm of nb, yshift=0.35cm] (mem) {DDR2 DIMM\\ (dual channel)};
+\node[small, right=1.6cm of nb, yshift=0.35cm] (gfx) {Int. Graphics\\ GMA 3000 $\to$ VGA};
+\node[small, right=1.6cm of nb, yshift=-1.0cm] (pcie16) {PCIe x16 slot};
+
+\node[small, left=1.7cm of sb, yshift=0.5cm] (sata) {SATA II $\times$4};
+\node[small, left=1.7cm of sb, yshift=-0.5cm] (usb) {USB 2.0 $\times$4 + hdrs};
+\node[small, right=1.7cm of sb, yshift=0.5cm] (lan) {LAN MAC + 82562V PHY $\to$ RJ-45};
+\node[small, right=1.7cm of sb, yshift=-0.5cm] (aud) {ALC888 HD Audio};
+\node[small, below=1.0cm of sb, xshift=-2.2cm] (pci) {PCIe x1 $\times$2 / PCI};
+\node[small, below=1.0cm of sb, xshift=2.2cm] (lpc) {LPC bus $\to$ Super I/O\\ (PS/2, COM, LPT, BIOS)};
+
+\draw[arr] (cpu) -- node[right]{FSB 533/800 MT/s} (nb);
+\draw[arr] (nb) -- node[right]{DMI 2 GB/s} (sb);
+\draw[arr] (mem) -- (nb);
+\draw[arr] (nb) -- (gfx);
+\draw[arr] (nb) -- (pcie16);
+\draw[arr] (sata) -- (sb);
+\draw[arr] (usb) -- (sb);
+\draw[arr] (sb) -- (lan);
+\draw[arr] (sb) -- (aud);
+\draw[arr] (pci) -- (sb);
+\draw[arr] (sb) -- (lpc);
+\end{tikzpicture}
+\caption{Functional block diagram: arrows show the direction data travels to reach system memory / CPU. Every peripheral except the DIMMs and the PCIe x16 slot must cross the shared 2\,GB/s DMI link.}
+\end{figure}
+
+% ================= SECTION 8 =================
+\section{Conclusion}
+Dissecting this HP/MSI board makes concrete something a textbook treatment of computer architecture can gloss over: every peripheral, however fast its own port looks in isolation, ultimately competes for the same narrow DMI pipe on its way to memory, and the CPU never talks to a device directly -- it always goes through the Northbridge's memory controller, even for data that originated on a network cable or a hard drive. Laying the chipset heatsinks, DIMM slots and expansion slots out on the same silkscreen also shows why designers group components the way they do: proximity to the Northbridge for anything latency-sensitive (memory, graphics), and proximity to the Southbridge for anything comparatively slow but numerous (SATA, USB, PCI).
+
+\section*{References}
+\begin{enumerate}[nosep,leftmargin=1.4em]
+\footnotesize
+\item Hewlett-Packard, \emph{QuickSpecs -- HP Compaq dx2300 Microtower Business PC}, HP Inc., document DA--12668.
+\item Intel Corporation, \emph{Intel 946GZ/946GZ Express Chipset and I/O Controller Hub 7 (ICH7) Family Datasheet}.
+\item MSI (Micro-Star International), \emph{MS-7336 (OEM) Motherboard Reference}.
+\item Realtek Semiconductor Corp., \emph{ALC888 HD Audio Codec Datasheet}.
+\item Winbond Electronics Corp., \emph{W83627DHG Super I/O Datasheet}.
+\end{enumerate}
+
+\end{document}
