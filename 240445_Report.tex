@@ -1,0 +1,92 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Packages ----------
+\usepackage[margin=1.9cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{multicol}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+\section*{Introduction}
+This is the introduction section of the report.
+\section{Main Components}
+
+\subsection{Memory Components}
+The memory components of a motherboard are responsible for storing and providing access to data required for system operation.It contains
+\begin{itemize}
+    \item RAM(Random Access Memory)
+    \item ROM(Read-Only Memory)
+    \item BIOS(Basic Input/Output System)
+    \item Cache Memory
+    \item Virtual Memory
+\end{itemize}
+\subsubsection{RAM (Random Access Memory)}
+Random access memory stores temporary data and instructions the cpu is actively working with.It is the computer's short-term high speed memory.
+So the cpu doesn't have to fetch data from the slower hard drive or SSD every time it needs to access it.
+This board provides two 240-pin DIMM sockets that accept DDR2-SDRAM modules, supporting either the533 or 667Mhz clock speeds.
+Each slot can hold a module of up to 2 GiB, giving the system a combined maximum of 4 GiB of RAM across both slots. 
+Each individual DDR2 stick has a 64-bit wide data path to the memory controller.And it supports dual-channel memory architecture.
+When both slots are populated with matched modules, their two 64-bit paths combine into a single 128-bit interface, roughly doubling effective memory bandwidth.
+
+
+\subsubsection{ROM(Read-Only Memory)}
+
+ROM stores permanent data and instructions that are essential for the computer's operation, such as the BIOS firmware.
+ Unlike RAM, ROM is a non-volatile memory. The board has an 8 Mbit (1 MB) Flash EEPROM (Electrically Erasable Programmable Read-Only Memory) 
+ in a socketed PLCC32 package (32-pin Plastic Leaded Chip Carrier).
+
+\subsubsection{BIOS (Basic Input/Output System)}
+BIOS (Basic Input/Output System) is the firmware that runs the Power-On Self-Test (POST) to check that essential hardwares are present 
+and working,before any operating system loads.After that hands the control over to the operating system. The BIOS is stored in the ROM chip on the motherboard.
+This board runs a Phoenix-Award BIOS, version 6.00PG.
+
+\subsubsection{Cache Memory}
+
+\subsubsection{Virtual Memory}
+
+
+\subsection{Processing Components}
+\subsubsection{CPU (Central Processing Unit)}
+The Central Processing Unit (CPU) is the primary computational engine of the computer, responsible for 
+executing instructions, processing logic, and managing data transfer between components. 
+The processor's internal architecture consists of three fundamental building blocks:
+\begin{itemize}
+    \item \textbf{Control Unit (CU):} Fetches instructions from RAM or cache, decodes them, and manages execution timing and control signals.
+    \item \textbf{Arithmetic Logic Unit (ALU):} Performs high-speed arithmetic (addition, subtraction) and logical (AND, OR, XOR) operations.
+    \item \textbf{Registers:} Small, ultra-fast internal memory locations used to hold immediate operands, memory pointers, and instruction counters.
+\end{itemize}
+
+
+This motherboard includes the Intel Pentium Dual-Core processor, which is installed into an LGA 775 socket. The Intel Pentium Dual-Core processor features 2 CPU cores and operates at clock speeds typically between 1.6 GHz and 2.8 GHz. 
+
+It requires around 65 watts of power (TDP) to operate. 
+The overall processor package size is 3.75 cm x 3.75 cm. First introduced around 2007, 
+it was designed to deliver affordable dual-core performance for everyday desktop 
+computing. The processor connects directly to the LGA 775 socket on the motherboard 
+and works together with the Intel chipset via the Front Side Bus (FSB) to handle data 
+and system operations.
+\subsubsection{Intel 946GZ Express Chipset}
+The motherboard features the Intel 946GZ Express Chipset (Northbridge), 
+which is located in the center of the board under the large silver heatsink. 
+It acts as the primary controller managing communication between the Intel 
+Pentium Dual-Core CPU, DDR2 RAM, and the PCI Express graphics slot. 
+
+It supports a Front Side Bus (FSB) speed of up to 1066 MHz and includes 
+built-in Intel Graphics Media Accelerator 3000 (GMA 3000) for integrated 
+video output. The Intel 946GZ works together with the Intel ICH7 Southbridge 
+chip to connect and control all major system hardware.
+\end{document}
